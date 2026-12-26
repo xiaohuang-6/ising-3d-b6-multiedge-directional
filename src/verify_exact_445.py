@@ -4,10 +4,11 @@ Certifies independently using ONLY Python standard library integers and Fraction
   1. Matrix-telescoping Lemma 1 verified exhaustively on all 168 increasing Boolean
      functions on a 4-edge square and random/structured increasing functions on a
      5-edge double-square graph (including non-homogeneous edge couplings).
-  2. Exact closed-form Theorem 3 (c_elem(rL, rH) > 0 for all 1 < rL <= rH, N >= 4),
-     beating #4685 (736/711555) with zero computer search on [3/2, 8/5]!
+  2. Exact closed-form Theorem 3 (corrected piecewise Eq. (7) c_elem(rL, rH) > 0 for all
+     1 < rL <= rH, N >= 4), verified strictly weaker than accepted #8666 Eq. (1) c_FK^glob.
   3. Exact zero-float 4x4x7 L_free + 4x4x5 H_leaf certificate for the diagonal pair
-     (e1, e4), beating #5389 (111127/20000000 > 1/180) with 100% pure integer arithmetic!
+     (e1, e4) (crediting #8666 Lemma 5), giving 0.008557234 > 1/120 (1.540x #5389,
+     smaller than #8666's 0.010354868) with 100% pure integer arithmetic!
   4. Exact r=3 ball spot-check reproducing #5389's single-edge and 2-pin bounds.
 
 Run: python3 -B src/verify_exact_445.py
@@ -146,8 +147,10 @@ def verify_lemma1_exhaustive():
 # 2. Theorem 3: Closed-form elementary all-box bound c_elem(rL, rH)
 # ---------------------------------------------------------------------------
 def c_elem(rL: F, rH: F) -> F:
+    """Corrected piecewise Eq. (7): d(rL) = 4/(rL-1) for 1 < rL <= 2, else rL^2/(rL-1)^2."""
     check(1 < rL <= rH, "Need 1 < rL <= rH")
     K = (rL + 1) / (rL - 1)
+    # Note: K >= 3 iff rL <= 2, giving 2*(K-1) = 4/(rL-1); for rL > 2, ((K+1)/2)^2 = rL^2/(rL-1)^2.
     max_den = 2 * (K - 1) if K >= 3 else ((K + 1) / 2) ** 2
     tL2 = ((rL - 1) / (rL + 1)) ** 2
     M = rL * (rH ** 5)
@@ -155,6 +158,29 @@ def c_elem(rL: F, rH: F) -> F:
     a_bound = (4 * M * tL2) / (((M + 1) ** 2) * max_den)
     rho_ub = (rH - 1) / (rH * (rL + 1))
     return (2 - rho_ub) * a_bound
+
+
+def c_elem_old_max_bug(rL: F, rH: F) -> F:
+    """Old erroneous literal max{4/(rL-1), rL^2/(rL-1)^2} from pre-rev-1 Eq. (7) (regression ref)."""
+    check(1 < rL <= rH, "Need 1 < rL <= rH")
+    max_den = max(F(4) / (rL - 1), (rL ** 2) / ((rL - 1) ** 2))
+    tL2 = ((rL - 1) / (rL + 1)) ** 2
+    M = rL * (rH ** 5)
+    a_bound = (4 * M * tL2) / (((M + 1) ** 2) * max_den)
+    rho_ub = (rH - 1) / (rH * (rL + 1))
+    return (2 - rho_ub) * a_bound
+
+
+def c_fk_8666_eq1(rL: F, rH: F) -> F:
+    """Accepted #8666 Eq. (1) c_FK^glob(rL, rH), strictly stronger than c_elem on every [rL, rH]."""
+    check(1 < rL <= rH, "Need 1 < rL <= rH")
+    Pi0 = rL * (rH ** 5)
+    Kd = (rL + 1) / (rL - 1)
+    m_star = (Pi0 - 1) / (Pi0 + 1)
+    m_peak = (Kd - 1) / 2
+    m_eff = min(m_star, m_peak)
+    tL = (rL - 1) / (rL + 1)
+    return (2 * tL * tL) / ((1 + m_eff) * (Kd - m_eff) * ((Pi0 + 1) ** 2) / (4 * Pi0))
 
 
 # ---------------------------------------------------------------------------
@@ -462,9 +488,14 @@ def certify_445_single(U, g_min, d_val, m0, rL=F(3, 2), rH=F(8, 5)):
 def main():
     lem1 = verify_lemma1_exhaustive()
     ce = c_elem(F(3, 2), F(8, 5))
-    check(ce > 2 * F(736, 711555), f"c_elem too small: {float(ce)}")
+    ce_old = c_elem_old_max_bug(F(3, 2), F(8, 5))
+    ce_8666 = c_fk_8666_eq1(F(3, 2), F(8, 5))
+    check(ce == F(5683200, 2732884729), f"Unexpected c_elem: {ce}")
+    check(ce_old == F(15155200, 8198654187) and ce_old < ce, f"Unexpected old max bug ref: {ce_old}")
+    check(ce_8666 == F(250, 107679) and ce < ce_8666, f"Expected c_elem < #8666 Eq.(1): {ce} vs {ce_8666}")
+    check(c_elem(F(3), F(3)) < c_fk_8666_eq1(F(3), F(3)), "Expected rL>2 branch < #8666 Eq.(1)")
     print(f"Lemma 1 exhaustive (168 monotone fns): PASS, c_sum = {lem1['square_c_sum']}")
-    print(f"Theorem 3 closed-form c_elem(3/2, 8/5) = {ce} (~{float(ce):.8f}) > 2 * 736/711555")
+    print(f"Theorem 3 corrected Eq.(7) c_elem(3/2, 8/5) = {ce} (~{float(ce):.8f}) < #8666 Eq.(1) {ce_8666} (~{float(ce_8666):.8f}); old max bug was {ce_old} (~{float(ce_old):.8f})")
 
     # Exact zero-float 4x4x7 L_free + 4x4x5 H_leaf (lp=1) certificate for (e1, e4) on [3/2, 8/5]!
     # L_leaf(8/5) = (8^6 + 5^6) / (8*5^5 + 8^5*5) = 277769 / 188840
@@ -512,7 +543,7 @@ def main():
     check(r1 > a1_cert, f"r1={float(r1)} <= {float(a1_cert)}")
     dir_445 = r1 + F(17, 20) * a4_cert
     check(dir_445 > F(1, 120), f"dir_445 too small: {float(dir_445)}")
-    print(f"ZERO-FLOAT PURE-INTEGER 4x4x7/4x4x5 (e1,e4) BOUND: {float(dir_445):.9f} > 1/120 (> {float(dir_445/(1/180)):.3f}x #5389)")
+    print(f"ZERO-FLOAT PURE-INTEGER 4x4x7/4x4x5 (e1,e4) BOUND: {float(dir_445):.9f} > 1/120 ({float(dir_445/(1/180)):.3f}x #5389; smaller than #8666 0.010354868)")
 
     def floor12(x: F) -> str:
         return f"{int((x * 10**12) // 1)}/1000000000000"
@@ -524,6 +555,8 @@ def main():
         "lemma1": lem1,
         "c_elem_3_2__8_5": str(ce),
         "c_elem_3_2__8_5_float": f"{float(ce):.10f}",
+        "c_elem_old_max_bug_3_2__8_5": str(ce_old),
+        "c_elem_8666_eq1_3_2__8_5": str(ce_8666),
         "exact_445_1pin_g_floor12": floor12(g1),
         "exact_445_1pin_R_floor12": floor12(r1),
         "exact_445_1pin_norm5_max_ceil12": ceil12(n5_max),

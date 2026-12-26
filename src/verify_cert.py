@@ -15,9 +15,13 @@ checks:
      certified local bounds a1, a4, a2, a3, cross-loss upper bounds rho_{s,r}, solves
      L^T c <= a with c >= 0 in EXACT Fraction arithmetic, and checks the target rational
      bounds (including concavity at both endpoints g = g_min and g = 1)!
-  4. Compares against #4685 (736/711555), #5389 (111127/20000000 > 1/180), and exact
-     closed-form Theorem 3 (c_elem).
-  5. With --tamper, runs >=14 adversarial mutations and asserts every single one fails!
+  4. Compares against accepted #8666 baseline (raw 0.010354868 / 207/20000 inh.,
+     1339/100000 hom., Eq.(1) 250/107679), #5389 (111127/20000000 > 1/180), and
+     #4685 (736/711555), and verifies corrected Theorem 3 Eq.(7) < #8666 Eq.(1)
+     across all boxes and at rL = 3 > 2.
+  5. With --tamper, runs 16 adversarial mutations (including T15 catching the old
+     wrong max{4/(rL-1), rL^2/(rL-1)^2} ~ 0.001849 in Eq.(7) and T16 catching the
+     wrong rL <= 2 branch applied at rL = 3) and asserts every single one fails!
 
 Run:
   PYTHONDONTWRITEBYTECODE=1 python3 src/verify_cert.py
@@ -135,6 +139,7 @@ def check_box_single(case_L, case_H, d_map, rL: F, rH: F, m0: F, label: str):
 
 
 def c_elem(rL: F, rH: F) -> F:
+    """Corrected piecewise Eq. (7): d(rL) = 4/(rL-1) for 1 < rL <= 2, else rL^2/(rL-1)^2."""
     K = (rL + 1) / (rL - 1)
     max_den = 2 * (K - 1) if K >= 3 else ((K + 1) / 2) ** 2
     tL2 = ((rL - 1) / (rL + 1)) ** 2
@@ -144,11 +149,51 @@ def c_elem(rL: F, rH: F) -> F:
     return (2 - rho_ub) * a_bound
 
 
-def verify_all(cert, indep, exact445, targets_override=None, rho_override=None, c_vec_override=None, quiet=False):
-    # 1. Verify exact445 cross-check
+def c_elem_old_max_bug(rL: F, rH: F) -> F:
+    """Erroneous pre-rev-1 literal max{4/(rL-1), rL^2/(rL-1)^2} (~0.001849 at [3/2,8/5])."""
+    max_den = max(F(4) / (rL - 1), (rL ** 2) / ((rL - 1) ** 2))
+    tL2 = ((rL - 1) / (rL + 1)) ** 2
+    M = rL * (rH ** 5)
+    a_bound = (4 * M * tL2) / (((M + 1) ** 2) * max_den)
+    rho_ub = (rH - 1) / (rH * (rL + 1))
+    return (2 - rho_ub) * a_bound
+
+
+def c_elem_always_le2_bug(rL: F, rH: F) -> F:
+    """Erroneous branch applying 4/(rL-1) even when rL > 2."""
+    max_den = F(4) / (rL - 1)
+    tL2 = ((rL - 1) / (rL + 1)) ** 2
+    M = rL * (rH ** 5)
+    a_bound = (4 * M * tL2) / (((M + 1) ** 2) * max_den)
+    rho_ub = (rH - 1) / (rH * (rL + 1))
+    return (2 - rho_ub) * a_bound
+
+
+def c_fk_8666_eq1(rL: F, rH: F) -> F:
+    """Accepted #8666 Eq. (1) c_FK^glob(rL, rH)."""
+    Pi0 = rL * (rH ** 5)
+    Kd = (rL + 1) / (rL - 1)
+    m_star = (Pi0 - 1) / (Pi0 + 1)
+    m_peak = (Kd - 1) / 2
+    m_eff = min(m_star, m_peak)
+    tL = (rL - 1) / (rL + 1)
+    return (2 * tL * tL) / ((1 + m_eff) * (Kd - m_eff) * ((Pi0 + 1) ** 2) / (4 * Pi0))
+
+
+def verify_all(cert, indep, exact445, targets_override=None, rho_override=None, c_vec_override=None, c_elem_fn=None, quiet=False):
+    if c_elem_fn is None:
+        c_elem_fn = c_elem
+    # 1. Verify exact445 cross-check and Eq. (7) branch checks (vs. #8666 Eq. (1))
     req(exact445["lemma1"]["square_monotone_fns_checked"] == 168, "lemma1 count")
     ce_445 = F(exact445["c_elem_3_2__8_5"])
-    req(ce_445 == c_elem(F(3, 2), F(8, 5)), "c_elem mismatch")
+    ce_calc = c_elem_fn(F(3, 2), F(8, 5))
+    req(ce_445 == ce_calc, f"c_elem(3/2,8/5) mismatch: {ce_445} vs {ce_calc}")
+    req(ce_calc == F(5683200, 2732884729), f"c_elem(3/2,8/5) branch error: {ce_calc}")
+    req(ce_calc < c_fk_8666_eq1(F(3, 2), F(8, 5)), "c_elem(3/2,8/5) must be < #8666 Eq.(1)")
+    # Verify rL > 2 branch explicitly (rL=3 => d(3) = 9/4, NOT 4/2 = 2)
+    ce_33 = c_elem_fn(F(3), F(3))
+    req(ce_33 < c_fk_8666_eq1(F(3), F(3)), "c_elem(3,3) must be < #8666 Eq.(1)")
+    req(ce_33 == c_elem(F(3), F(3)), f"c_elem(3,3) wrong branch: {ce_33} vs {c_elem(F(3), F(3))}")
     dir_445 = F(exact445["exact_445_dir_e1e4_univ_loss"])
     req(dir_445 > F(1, 120), "exact445 bound below 1/120")
 
@@ -192,6 +237,10 @@ def verify_all(cert, indep, exact445, targets_override=None, rho_override=None, 
     summary = {
         "exact_445_dir_float": f"{float(dir_445):.8f}",
         "c_elem_3_2__8_5_float": f"{float(ce_445):.8f}",
+        "c_elem_old_max_3_2__8_5_float": f"{float(c_elem_old_max_bug(F(3, 2), F(8, 5))):.8f}",
+        "baseline_8666_eq1_3_2__8_5": str(c_fk_8666_eq1(F(3, 2), F(8, 5))),
+        "baseline_8666_inh_raw": "0.010354868",
+        "baseline_8666_hom_rat": "1339/100000",
         "lemma1_monotone_fns": 168,
     }
 
@@ -331,6 +380,11 @@ def verify_all(cert, indep, exact445, targets_override=None, rho_override=None, 
             c_e1e4_univ = a1 + (1 - rho_univ) * a4
             req(c_dir >= tgt["dir"], f"{btag}: c_dir={float(c_dir):.8f} < target {float(tgt['dir']):.8f}")
 
+            b8666_raw = F("0.010354868")
+            b8666_hom = F(1339, 100000)
+            req(c_dir > b8666_raw, f"{btag}: c_dir={float(c_dir):.8f} <= #8666 raw {float(b8666_raw):.8f}")
+            req(c_dir < b8666_hom, f"{btag}: expected c_dir < #8666 hom 1339/100000")
+            gain_8666_pct = (c_dir / b8666_raw - 1) * 100
             summary.update({
                 "b6_a1_float": f"{float(a1):.8f}",
                 "b6_a4_0_float": f"{float(r40):.8f}",
@@ -347,6 +401,8 @@ def verify_all(cert, indep, exact445, targets_override=None, rho_override=None, 
                 "b6_c_e1e4_dct_float": f"{float(c_e1e4_only):.8f}",
                 "b6_c_dir_4edge_float": f"{float(c_dir):.8f}",
                 "b6_c_dir_target": str(tgt["dir"]),
+                "b6_gain_vs_8666_inh_raw": f"+{float(gain_8666_pct):.2f}%",
+                "b6_ratio_vs_8666_hom": f"{float(c_dir / b8666_hom):.4f}x",
                 "b6_gain_vs_5389": f"{float(c_dir * 180):.4f}x",
                 "b6_gain_vs_4685": f"{float(c_dir / F(736, 711555)):.4f}x",
                 "b6_c_vec": [f"{float(x):.8f}" for x in cvec],
@@ -354,23 +410,27 @@ def verify_all(cert, indep, exact445, targets_override=None, rho_override=None, 
             if not quiet:
                 print(f"[{btag}] a1={float(a1):.8f} a4={float(a4):.8f} (e1=0:{float(r40):.8f}, e1=1:{float(r41):.8f}) a2={float(a2):.8f} a3={float(a3):.8f}")
                 print(f"  d1={float(d_1):.6f} d0={float(d_0):.6f} dc={float(d_c):.6f} rho14={float(rho_14):.6f} rho13={float(rho_13):.6f} rho_univ={float(rho_univ):.6f}")
-                print(f"  c(e1,e4,univ)={float(c_e1e4_univ):.8f} c(e1,e4,DCT)={float(c_e1e4_only):.8f} c(4-edge)={float(c_dir):.8f} >= {tgt['dir']} ({float(c_dir*180):.4f}x #5389, {float(c_dir/F(736,711555)):.2f}x #4685)")
+                print(f"  c(e1,e4,univ)={float(c_e1e4_univ):.8f} c(e1,e4,DCT)={float(c_e1e4_only):.8f} c(4-edge)={float(c_dir):.8f} >= {tgt['dir']} (+{float(gain_8666_pct):.2f}% vs #8666 raw 0.010354868; {float(c_dir/b8666_hom):.4f}x vs #8666 hom 1339/100000; {float(c_dir*180):.4f}x #5389, {float(c_dir/F(736,711555)):.2f}x #4685)")
         else:
             c_dir = a1 + (1 - rho_14) * a4
             req(c_dir >= tgt["dir"], f"{btag}: c_dir={float(c_dir):.8f} < target {float(tgt['dir']):.8f}")
+            ce_box = c_elem_fn(rL, rH)
+            c8_box = c_fk_8666_eq1(rL, rH)
+            req(ce_box < c8_box, f"{btag}: expected c_elem < #8666 Eq.(1)")
             summary[f"{btag}_a1"] = f"{float(a1):.8f}"
             summary[f"{btag}_a4"] = f"{float(a4):.8f}"
             summary[f"{btag}_rho14"] = f"{float(rho_14):.8f}"
             summary[f"{btag}_c_dir"] = f"{float(c_dir):.8f}"
-            summary[f"{btag}_c_elem"] = f"{float(c_elem(rL, rH)):.8f}"
+            summary[f"{btag}_c_elem"] = f"{float(ce_box):.8f}"
+            summary[f"{btag}_8666_eq1"] = f"{float(c8_box):.8f}"
             if not quiet:
-                print(f"[{btag}] a1={float(a1):.8f} a4={float(a4):.8f} rho14={float(rho_14):.6f} c_dir={float(c_dir):.8f} >= {tgt['dir']} (c_elem={float(c_elem(rL, rH)):.8f})")
+                print(f"[{btag}] a1={float(a1):.8f} a4={float(a4):.8f} rho14={float(rho_14):.6f} c_dir={float(c_dir):.8f} >= {tgt['dir']} (c_elem={float(ce_box):.8f} < #8666_eq1={float(c8_box):.8f})")
 
     return summary
 
 
 def run_tamper_tests(cert, indep, exact445):
-    """14 adversarial tamper mutations — every single one MUST raise AssertionError/ValueError!"""
+    """16 adversarial tamper mutations — every single one MUST raise AssertionError/ValueError!"""
     def must_fail(name, fn):
         try:
             fn()
@@ -423,6 +483,10 @@ def run_tamper_tests(cert, indep, exact445):
     def t14():
         e = copy.deepcopy(exact445); e["c_elem_3_2__8_5"] = "1/10"; verify_all(cert, indep, e, quiet=True)
     tests.append(("T14_bad_exact445_celem", t14))
+    # 15. Catch old pre-rev-1 wrong max{4/(rL-1), rL^2/(rL-1)^2} (~0.001849 at [3/2, 8/5])
+    tests.append(("T15_eq7_old_max_branch", lambda: verify_all(cert, indep, exact445, c_elem_fn=c_elem_old_max_bug, quiet=True)))
+    # 16. Catch wrong branch applying 4/(rL-1) when rL > 2 (at rL = 3)
+    tests.append(("T16_eq7_wrong_rL_gt2_branch", lambda: verify_all(cert, indep, exact445, c_elem_fn=c_elem_always_le2_bug, quiet=True)))
 
     passed = 0
     for name, fn in tests:

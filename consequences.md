@@ -1,4 +1,10 @@
-# Critical-Point Consequences of the Upgraded Directional Response Bound
+# Critical-Point Consequences (Withdrawn as an Upgraded Result — Already Covered by Accepted `#8666`, Theorem 3)
+
+> **Status (`rev-1`):** This section (formerly "Theorem 4") is **withdrawn as an upgraded result**. Accepted **[Bai #8666, Theorem 3](https://github.com/wwwbxy123/physics-commons-solutions/blob/6e4c2b55e0052c64b35f466e0c686418b9a389ec/pc-627/proof.md)** (posted before our submission) already proves all of the infinite-volume consequences below — cone monotonicity of $m^+, G, \chi, \xi_b$, lower/upper logarithmic thermal-power equality, $\beta_c$ finite-difference and a.e. derivative bounds, and centered pressure-remainder bounds (plus joint $(K, h)$ envelopes) — with **strictly larger spin-correlation constants**:
+> - On $[3/2, 8/5]$ ($h = 0$), `#8666` achieves **`149/5000 = 0.0298`** (inhomogeneous, raw `0.029840058`, `2.771×` our `1/93`) and **`2/59 ≈ 0.033898`** (homogeneous, raw `0.033923357`, `3.153×` our `1/93`), compared with our `1/93 ≈ 0.010753` (`0.01083952`).
+> - On our three wider boxes, `#8666`'s closed-form spin bound $c_{\mathrm{spin}}^{\mathrm{simple}}$ (Eq. (4) of `#8666`, with $c_{\mathrm{spin}} \ge c_{\mathrm{spin}}^{\mathrm{simple}}$) also strictly exceeds our certified FK constants: `0.011066502` vs. `0.00327247` (`3.382×`) on $[7/5, 17/10]$, `0.007121340` vs. `0.00157724` (`4.515×`) on $[4/3, 7/4]$, and `0.002136087` vs. `0.00030725` (`6.952×`) on $[5/4, 2]$.
+>
+> The only observable class on which our `0.01083952 >= 1/93` yields a wider cone than `#8666` is **arbitrary bounded increasing local $q = 2$ FK bond observables** on the **independent-coupling** box $[3/2, 8/5]$ (and on the three wider boxes relative to `#8666` Eq. (1)). For homogeneous FK observables on $[3/2, 8/5]$, `#8666`'s `1339/100000` is larger. We retain the argument below solely for self-contained reference.
 
 Let $c > 0$ be any certified uniform directional lower bound on a coupling box $\mathcal{B} = [L, H]^3$ (with $K_e = \beta J_e$, $r_e = e^{2K_e} \in [r_L, r_H]$) derived from the local offset decomposition
 
@@ -77,7 +83,7 @@ Otherwise, shifting one endpoint slightly into order and the other slightly into
    \frac{c\,J_i}{c\,J_i + \sum_{k \ne i} J_k} \;\le\; p_i \;\le\; \frac{J_i}{J_i + c \sum_{k \ne i} J_k}.
    $$
 
-   These hold not only on $[3/2, 8/5]^3$ with our sharpened $c$, but also across the much wider certified boxes $[7/5, 17/10]^3$, $[4/3, 7/4]^3$, $[5/4, 2]^3$, and on every compact subset of $(0, \infty)^3$ with the closed-form $c_{\mathrm{elem}}(r_L, r_H) > 0$.
+   These hold across $[3/2, 8/5]^3$ and the three wider certified boxes, but as noted above, accepted `#8666` Theorem 3 gives strictly stronger elasticity and $\beta_c$ shift brackets using its larger spin-correlation constants (`2/59` hom. and `149/5000` inh. on $[3/2, 8/5]$, and `c_spin^simple` Eq. (4) on every compact box in $(0, \infty)^3$).
 
 ## 4. Centered Pressure Remainder
 
