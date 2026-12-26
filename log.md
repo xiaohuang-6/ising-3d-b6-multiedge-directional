@@ -1,0 +1,22 @@
+# Research Log — Physics Commons PC-627 (3D Ising Block B6)
+
+All dates UTC, 26 December 2026.
+
+- **Prior-work audit.** Inspected live `PC-627` / `ising-3d/B6` pages and both accepted submissions (`#4685` Yu `736/711555`, `#5389` Kuang `111127/20000000 > 1/180`), cloning `#5389`'s pinned commit and downloading `#4685`'s pinned `proof.md`. Verified all arXiv IDs and journal references directly.
+- **Structural breakthrough (diagonal pair + 4-edge matrix telescoping).** Examined `#5389`'s collinear conditioning $(e_1, e_2)$ and noticed two major sources of slack: (1) collinear $e_2$ forces a 2-pin set $P=\{o,z\}$ ($|W|=10$, $A_H \approx 2.96$), slashing `b` to $0.001331$; switching to the vertex-disjoint diagonal pair $(e_1, e_4) = ((o, o+e_i), (y, y-e_i))$ keeps $P=\{y\}$ ($|W|=6$, $A_H \approx 1.51\text{--}1.59$) on both $I_{e_1}=0$ and $I_{e_1}=1$, jumping the second-edge bound by **4.02×**! (2) Extending to all 4 incident $i$-edges $(e_1, e_4, e_2, e_3)$ via matrix telescoping $M \widetilde{D} \ge D$, $M^\top c \le a$ adds positive contributions from $e_2$ and $e_3$.
+- **Caught & rejected invalid idea (`fullA2C` monotonicity).** Briefly considered using $A_{\Lambda, L}^2 C_{\Lambda, L, b=H}$ directly as a lower bound on $A_B^2 C_{B,b}$. Immediately caught during algebraic review that $A^2 C_b$ divides by $Z_0(K,0)^2$, so while coefficients in the *field* variables $b_w$ are nonnegative, individual terms like $g - G_{xw}G_{yw}$ are NOT increasing in internal bonds $K_e$. Strictly discarded `fullA2C` and retained only the 100%-rigorous degree-1 two-copy bound with explicit $w$-deletion numerator/normalizer quotients (including explicitly contracted $e_1$ normalizers on `e4_1`).
+- **Caught & fixed subtle bugs during review.**
+  1. Early `probe_fast.cpp` evaluated $E[e^{+S}]$ instead of $E[\cosh S]$ under plus boundaries; fixed immediately and cross-checked against `#5389`.
+  2. Caught a parity-reflection asymmetry assumption `G(o, yp) = G(x, y)` on `H_sideleaf` and measured `H_o_yp` explicitly instead.
+  3. Caught `skip = ip` applied on `z = 0, 1` instead of only `z = oz - 1` (and `del_wz - 1`) in `g_del_interval` / `g_ht_interval` / `u_even_ht_interval`.
+  4. Caught `pos_hi/neg_hi` loop omitted during refactoring in `eval_case_interval` (immediately flagged by `verify_cert.py`'s inverted-interval guard!); fixed and recompiled cleanly.
+  5. Caught `x.bit_count()` Python 3.10+ compatibility and replaced with `bin(x).count("1")` for Python 3.8+ portability.
+  6. Caught Python 3.13's 4300-digit integer string cap when serializing raw rational `r1` in `verify_exact_445.py`; switched JSON serialization to exact `10^12`-scaled floor/ceiling rationals while keeping full arbitrary-precision `Fraction` for all assertions.
+  7. Caught `W_mult = 2` on the merged cluster $\{o, z\}$ in `e3_01` and `e3_11`; handled exact `tanh(m K_H)` in `verify_cert.py`.
+- **Upgrades to domain & arithmetic soundness.**
+  - Upgraded from the 63-site radius-3 ball to the 175-site $5\times 5\times 7$ brick (`L_free` + `#4685`-style same-parity fluctuating side-leaves `H_sideleaf`), verified zero wraparound on every torus $N \ge 8$.
+  - Built independent transposed high-temperature $\tanh$ dual-basis verifier (`src/independent_557.cpp`) with zero subtraction and `FE_UPWARD`-only negated outward rounding; confirmed strict overlap on every single interval across all 4 boxes (including all 64 `U_hi` entries of `1pin`, `e4_0`, `e4_1`).
+  - Built standalone zero-float pure-integer/`Fraction` verifier (`src/verify_exact_445.py`) certifying Lemma 1 (168 monotone functions), Theorem 3 (`c_elem = 5683200/2732884729`), and `4×4×7/4×4×5` (`0.00855723 > 1/120`).
+  - Verified exact `D_4` and `z`-reflection symmetries of `norm5` to 11 decimal digits (`width ~ 5.6e-12`).
+- **Pre-submission literature & proof audit.** Re-checked live `PC-627` issues and noted concurrent open unreviewed `#8666` (not built on; our `0.01083952 >= 1/93` exceeds its raw `0.010354868` floor on the common inhomogeneous all-increasing `q=2` FK class by `+4.68%`). Verified exact theorem/lemma numbering directly in the `arXiv:1502.03050` and `arXiv:1311.1937` LaTeX sources (`Lemma 2.5` typo fixed in `literature.md`) and tightened Eq. (4) in `proof.md` to an exact switching-lemma identity.
+- **Heuristic context (non-proof).** Ran a 10×10×10 Wolff MC probe at `(L,L,L), (H,L,L), (L,H,H), Kc, (H,H,H)` purely for intuition on `D_j / D_i` for $F = I_{e_0}$ (`0.0936` at `LLL`); zero MC data enters any proof or certificate.

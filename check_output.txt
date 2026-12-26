@@ -1,0 +1,34 @@
+=== [1/5] Compile C++17 interval provers ===
+SELFTEST OK (FE_DOWNWARD and FE_UPWARD canaries pass)
+INDEP SELFTEST OK
+=== [2/5] Regenerate primary & independent 5x5x7 intervals ===
+Box box_3_2__8_5: L=3/2 H=8/5 leaf=277769/188840
+Box box_7_5__17_10: L=7/5 H=17/10 leaf=25137569/15898570
+Box box_4_3__7_4: L=4/3 H=7/4 leaf=121745/74396
+Box box_5_4__2_1: L=5/4 H=2/1 leaf=65/34
+Wrote <TMP>/cert_557_intervals.json
+[indep] Box box_3_2__8_5
+[indep] Box box_7_5__17_10
+[indep] Box box_4_3__7_4
+[indep] Box box_5_4__2_1
+[indep] Wrote <TMP>/indep_557_intervals.json
+BYTE_IDENTICAL_557=PASS
+=== [3/5] Zero-float pure-integer/Fraction 4x4x7/4x4x5 verifier ===
+Lemma 1 exhaustive (168 monotone fns): PASS, c_sum = 160/23049
+Theorem 3 closed-form c_elem(3/2, 8/5) = 5683200/2732884729 (~0.00207956) > 2 * 736/711555
+4x4x7/4x4x5 exact 1pin: gL=0.068110592, gdel=0.064822267, norm5=2.033203352, d=0.031881841, R>=0.005057261
+4x4x7/4x4x5 exact e4|0: gL=0.055978613, gdel=0.053437854, d=0.026282592, R>=0.004236833
+4x4x7/4x4x5 exact e4|1 (d=0 safe): gL=0.063071400, R>=0.004117615
+ZERO-FLOAT PURE-INTEGER 4x4x7/4x4x5 (e1,e4) BOUND: 0.008557234 > 1/120 (> 1.540x #5389)
+Wrote <TMP>/exact_445_summary.json
+BYTE_IDENTICAL_445=PASS
+=== [4/5] Exact Fraction audit & cross-verification ===
+[box_3_2__8_5] a1=0.00546498 a4=0.00534653 (e1=0:0.00534653, e1=1:0.00592179) a2=0.00045917 a3=0.00045655
+  d1=0.033848 d0=0.032968 dc=0.035288 rho14=0.110948 rho13=0.119283 rho_univ=0.150000
+  c(e1,e4,univ)=0.01000953 c(e1,e4,DCT)=0.01021832 c(4-edge)=0.01083952 >= 1/93 (1.9511x #5389, 10.48x #4685)
+[box_7_5__17_10] a1=0.00179213 a4=0.00178692 rho14=0.171569 c_dir=0.00327247 >= 1/310 (c_elem=0.00092647)
+[box_4_3__7_4] a1=0.00086701 a4=0.00087004 rho14=0.183673 c_dir=0.00157724 >= 1/640 (c_elem=0.00051634)
+[box_5_4__2_1] a1=0.00017258 a4=0.00017315 rho14=0.222222 c_dir=0.00030725 >= 1/3260 (c_elem=0.00013056)
+SUMMARY_JSON={"b6_a1_float": "0.00546498", "b6_a2_float": "0.00045917", "b6_a3_float": "0.00045655", "b6_a4_0_float": "0.00534653", "b6_a4_1_float": "0.00592179", "b6_a4_float": "0.00534653", "b6_c_dir_4edge_float": "0.01083952", "b6_c_dir_target": "1/93", "b6_c_e1e4_dct_float": "0.01021832", "b6_c_e1e4_univ_float": "0.01000953", "b6_c_vec": ["0.00477284", "0.00521944", "0.00039069", "0.00045655"], "b6_d0_float": "0.03296783", "b6_d1_float": "0.03384786", "b6_dc_float": "0.03528846", "b6_gain_vs_4685": "10.4795x", "b6_gain_vs_5389": "1.9511x", "b6_rho13_ub_float": "0.11928276", "b6_rho14_ub_float": "0.11094803", "box_4_3__7_4_a1": "0.00086701", "box_4_3__7_4_a4": "0.00087004", "box_4_3__7_4_c_dir": "0.00157724", "box_4_3__7_4_c_elem": "0.00051634", "box_4_3__7_4_rho14": "0.18367347", "box_5_4__2_1_a1": "0.00017258", "box_5_4__2_1_a4": "0.00017315", "box_5_4__2_1_c_dir": "0.00030725", "box_5_4__2_1_c_elem": "0.00013056", "box_5_4__2_1_rho14": "0.22222222", "box_7_5__17_10_a1": "0.00179213", "box_7_5__17_10_a4": "0.00178692", "box_7_5__17_10_c_dir": "0.00327247", "box_7_5__17_10_c_elem": "0.00092647", "box_7_5__17_10_rho14": "0.17156863", "c_elem_3_2__8_5_float": "0.00207956", "exact_445_dir_float": "0.00855723", "lemma1_monotone_fns": 168}
+=== [5/5] Adversarial tamper suite ===
+TAMPER_TESTS_REJECTED=14/14
